@@ -1,6 +1,8 @@
 import { requestEnvelope } from './httpClient'
 import type { PageResponse } from './apiEnvelope'
 import type { AdminLoginRequest, AuthTokenResponse } from './contracts/adminAuth'
+import type { AdminChatMessageListResponse } from './contracts/chatMessage'
+import type { AdminChatReportResponse } from './contracts/chatReport'
 import type { AdminNoteRequest } from './contracts/adminNote'
 import type {
   AdminDisputeDetailResponse,
@@ -28,6 +30,7 @@ import type {
 } from './contracts/refund'
 import type { AdminSummaryResponse } from './contracts/summary'
 import type { AdminUserSummaryResponse } from './contracts/user'
+import type { ChatReportStatus } from '../../domain/status/chatReportStatus'
 import type { DisputeProcessStatus } from '../../domain/status/disputeStatus'
 import type { MissionStatus } from '../../domain/status/missionStatus'
 import type { OfferStatus } from '../../domain/status/offerStatus'
@@ -419,6 +422,69 @@ export function rejectProposalReport(reportId: number): Promise<AdminProposalRep
   return requestEnvelope<AdminProposalReportResponse>({
     method: 'POST',
     path: `/v1/admin/proposal-reports/${reportId}/reject`,
+  })
+}
+
+// --- chat report -----------------------------------------------------------
+
+export interface ListChatReportsParams extends PageParams {
+  /** `chat-reports`의 `status`도 단일값이다. 서버가 오래된 접수 순으로 준다. */
+  status?: ChatReportStatus
+  /** 이 요청의 채팅방에서 들어온 신고만(스펙: integer, exclusiveMinimum 0). */
+  proposalId?: number
+  /** 스펙: 신고 ID·요청 ID·신고자 ID·사유·상세 사유 검색. */
+  keyword?: string
+}
+
+export function listChatReports(
+  params: ListChatReportsParams = {},
+): Promise<PageResponse<AdminChatReportResponse>> {
+  return requestEnvelope<PageResponse<AdminChatReportResponse>>({
+    method: 'GET',
+    path: '/v1/admin/chat-reports',
+    query: {
+      status: params.status,
+      proposalId: params.proposalId,
+      keyword: params.keyword,
+      page: params.page,
+      size: params.size,
+    },
+  })
+}
+
+/** 스펙에 `requestBody`가 없다. 404 `CHAT_REPORT_NOT_FOUND`, 409 `CHAT_REPORT_NOT_REVIEWABLE`. */
+export function acceptChatReport(reportId: number): Promise<AdminChatReportResponse> {
+  return requestEnvelope<AdminChatReportResponse>({
+    method: 'POST',
+    path: `/v1/admin/chat-reports/${reportId}/accept`,
+  })
+}
+
+export function rejectChatReport(reportId: number): Promise<AdminChatReportResponse> {
+  return requestEnvelope<AdminChatReportResponse>({
+    method: 'POST',
+    path: `/v1/admin/chat-reports/${reportId}/reject`,
+  })
+}
+
+// --- chat room -------------------------------------------------------------
+
+export interface ListAdminChatMessagesParams {
+  /** 이 seq보다 앞선 30건. 없으면 최신 30건. `afterSeq`와 함께 쓰지 않는다. */
+  beforeSeq?: number
+}
+
+/** seq 오름차순. 404 `CHAT_ROOM_NOT_FOUND`. */
+export function listAdminChatMessages(
+  roomId: number,
+  params: ListAdminChatMessagesParams = {},
+): Promise<AdminChatMessageListResponse> {
+  return requestEnvelope<AdminChatMessageListResponse>({
+    method: 'GET',
+    path: `/v1/admin/chat-room/${roomId}/messages`,
+    query: {
+      beforeSeq: params.beforeSeq,
+    },
   })
 }
 

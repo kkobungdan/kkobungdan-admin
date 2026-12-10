@@ -3,7 +3,8 @@ import type { OfferStatus } from '../../../domain/status/offerStatus'
 
 // Verbatim field list from `components.schemas.OfferResponse` ("Offer API
 // response"). `acceptedAt`/`runnerConfirmedAt`/`ordererConfirmedAt`/
-// `disputedAt`/`resolvedAt` are absent from the schema's `required` list.
+// `disputedAt`/`resolvedAt`/`chatRoomId` are absent from the schema's
+// `required` list.
 export interface OfferResponse {
   id: number
   proposalId: number
@@ -19,6 +20,7 @@ export interface OfferResponse {
   ordererConfirmedAt?: string | null
   disputedAt?: string | null
   resolvedAt?: string | null
+  chatRoomId?: number | null
   createdAt: string
 }
 

@@ -9,11 +9,16 @@ import {
   listAdminRefunds,
   listAdminDisputes,
   listAdminOffers,
+  listChatReports,
   listProposalReports,
 } from '../../data/api/adminApi'
 import { ApiError } from '../../data/api/apiError'
 import type { PageResponse } from '../../data/api/apiEnvelope'
-import { toOfferRowFromApi, toReportRowFromApi } from '../models/adminRows'
+import {
+  toChatReportRowFromApi,
+  toOfferRowFromApi,
+  toReportRowFromApi,
+} from '../models/adminRows'
 import {
   toDisputeDetailView,
   toMissionDetailView,
@@ -28,7 +33,7 @@ import type {
   RefundDetailView,
   RequestDetailView,
 } from '../models/detailViews'
-import type { OfferRow, ReportRow, RowPage } from '../models/rows'
+import type { ChatReportRow, OfferRow, ReportRow, RowPage } from '../models/rows'
 import { isMockEnabled } from '../mock/mockMode'
 import { adminDetailKey, adminListKey } from './adminQueryKeys'
 
@@ -57,9 +62,12 @@ async function loadMock() {
 /** 상세 탭의 목록(지원·신고)은 목록 페이지와 같은 20건 규약을 쓴다. */
 export const DETAIL_PAGE_SIZE = 20
 
-/** 서버 경로 파라미터는 정수다. 잘못된 URL은 조회하지 않고 빈 상태로 둔다. */
+/**
+ * 서버 ID 파라미터는 양의 정수다(스펙 exclusiveMinimum 0). 0·음수·숫자가 아닌 값은
+ * 잘못된 URL로 보고 조회하지 않고 빈 상태로 둔다.
+ */
 export function toNumericId(value: string): number | null {
-  return /^\d+$/.test(value) ? Number(value) : null
+  return /^[1-9]\d*$/.test(value) ? Number(value) : null
 }
 
 async function nullOn404<T>(load: () => Promise<T>): Promise<T | null> {
@@ -251,27 +259,57 @@ export function usePayoutDetailQuery(
   })
 }
 
-export function useProposalReportsQuery(
-  proposalId: string,
-  page: number,
-): UseQueryResult<RowPage<ReportRow>> {
+/**
+ * 요청 상세 "신고 정보" 탭은 게시글·채팅 신고를 한 표로 합쳐 화면에서 나눈다.
+ * 두 출처를 섞어 정렬해야 하므로 서버 최대 크기(스펙 `size` 최대 100)로 한 번에 받는다.
+ */
+export const REQUEST_REPORT_FETCH_SIZE = 100
+
+export function useProposalReportsQuery(proposalId: string): UseQueryResult<RowPage<ReportRow>> {
   return useQuery({
-    queryKey: adminListKey('report', { proposalId, page, size: DETAIL_PAGE_SIZE }),
-    placeholderData: keepPreviousData,
+    queryKey: adminListKey('report', { proposalId, page: 0, size: REQUEST_REPORT_FETCH_SIZE }),
     queryFn: async () => {
       if (import.meta.env.DEV && isMockEnabled()) {
-        return (await loadMock()).reports(proposalId, page, DETAIL_PAGE_SIZE)
+        return (await loadMock()).reports(proposalId, 0, REQUEST_REPORT_FETCH_SIZE)
       }
       const numericId = toNumericId(proposalId)
       if (numericId === null) {
-        return emptyRowPage<ReportRow>(page)
+        return emptyRowPage<ReportRow>(0)
       }
       const result = await listProposalReports({
         proposalId: numericId,
-        page,
-        size: DETAIL_PAGE_SIZE,
+        page: 0,
+        size: REQUEST_REPORT_FETCH_SIZE,
       })
       return toRowPage(result, toReportRowFromApi)
+    },
+  })
+}
+
+/** `GET /v1/admin/chat-reports?proposalId=`: 이 요청의 채팅방에서 들어온 신고(오래된 순). */
+export function useProposalChatReportsQuery(
+  proposalId: string,
+): UseQueryResult<RowPage<ChatReportRow>> {
+  return useQuery({
+    queryKey: adminListKey('chatReport', {
+      proposalId,
+      page: 0,
+      size: REQUEST_REPORT_FETCH_SIZE,
+    }),
+    queryFn: async () => {
+      if (import.meta.env.DEV && isMockEnabled()) {
+        return (await loadMock()).chatReports(proposalId, 0, REQUEST_REPORT_FETCH_SIZE)
+      }
+      const numericId = toNumericId(proposalId)
+      if (numericId === null) {
+        return emptyRowPage<ChatReportRow>(0)
+      }
+      const result = await listChatReports({
+        proposalId: numericId,
+        page: 0,
+        size: REQUEST_REPORT_FETCH_SIZE,
+      })
+      return toRowPage(result, toChatReportRowFromApi)
     },
   })
 }

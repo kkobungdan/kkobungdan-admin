@@ -1,14 +1,20 @@
 import type {
+  DemoChatMessage,
+  DemoChatReport,
   DemoDispute,
   DemoMission,
   DemoOffer,
+  DemoProcessStatus,
   DemoProposalReport,
   DemoRefund,
   DemoRequestSummary,
   DemoUser,
 } from '../demo/demoTypes'
 import { findDemoRequestStatus } from '../demo/demoSelectors'
+import type { ChatReportStatus } from '../../domain/status/chatReportStatus'
+import type { ChatMessageView } from '../models/chatMessageView'
 import type {
+  ChatReportRow,
   DisputeRow,
   MissionRow,
   OfferRow,
@@ -107,5 +113,41 @@ export function toReportRow(report: DemoProposalReport): ReportRow {
     detailReason: report.detailReason ?? null,
     statusLabel: report.reportStatus,
     reportedAt: report.reportedAt,
+  }
+}
+
+const DEMO_CHAT_REPORT_STATUS: Record<DemoProcessStatus, ChatReportStatus> = {
+  미처리: 'PENDING',
+  '처리 완료': 'ACCEPTED',
+  반려: 'REJECTED',
+}
+
+export function toChatReportRow(report: DemoChatReport): ChatReportRow {
+  return {
+    reportId: report.reportId,
+    roomId: report.roomId,
+    proposalId: report.proposalId,
+    reporterId: report.reporterId,
+    reporterName: report.reporterName,
+    reportedUserId: report.reportedUserId,
+    reportedUserName: report.reportedUserName,
+    reasonQuestionText: report.reasonQuestionText,
+    detailReason: report.detailReason ?? null,
+    status: DEMO_CHAT_REPORT_STATUS[report.reportStatus],
+    statusLabel: report.reportStatus,
+    reportedAt: report.reportedAt,
+    reviewedAt: report.reviewedAt ?? null,
+  }
+}
+
+export function toChatMessageView(message: DemoChatMessage): ChatMessageView {
+  return {
+    seq: message.seq,
+    kind: message.kind,
+    senderId: message.senderId ?? null,
+    senderRoleLabel: message.senderRole ?? null,
+    content: message.content,
+    runnerContent: message.runnerContent ?? null,
+    sentAt: message.sentAt,
   }
 }

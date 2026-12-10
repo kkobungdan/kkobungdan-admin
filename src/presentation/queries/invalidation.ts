@@ -17,6 +17,7 @@ export type AdminMutationAction =
   | 'confirmRefundDeposit'
   | 'voidRefund'
   | 'processReport'
+  | 'processChatReport'
 
 const INVALIDATION_TABLE: Record<AdminMutationAction, readonly AdminQueryDomain[]> = {
   confirmPayment: ['proposal', 'summary'],
@@ -43,6 +44,8 @@ const INVALIDATION_TABLE: Record<AdminMutationAction, readonly AdminQueryDomain[
   voidRefund: ['refund', 'proposal', 'summary'],
   // 신고 승인은 Proposal만 바꾼다(REPORTED). 지원·미션은 바뀌지 않는다.
   processReport: ['report', 'proposal', 'summary'],
+  // 채팅 신고 처리는 신고 상태만 바꾼다(알림 발송은 서버 몫). 요청·채팅은 그대로다.
+  processChatReport: ['chatReport', 'summary'],
 }
 
 export function invalidateAdmin(

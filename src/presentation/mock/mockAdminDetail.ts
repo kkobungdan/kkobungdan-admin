@@ -1,5 +1,6 @@
 import { DEMO_DEPOSIT_ACCOUNT } from '../demo/demoRequests'
 import {
+  findDemoChatReportsOf,
   findDemoDispute,
   findDemoMission,
   findDemoOffersOf,
@@ -7,7 +8,7 @@ import {
   findDemoReportsOf,
   findDemoRequest,
 } from '../demo/demoSelectors'
-import { toOfferRow, toReportRow } from './demoAdapters'
+import { toChatReportRow, toOfferRow, toReportRow } from './demoAdapters'
 import type {
   DisputeDetailView,
   MissionDetailView,
@@ -15,7 +16,7 @@ import type {
   RefundDetailView,
   RequestDetailView,
 } from '../models/detailViews'
-import type { OfferRow, ReportRow, RowPage } from '../models/rows'
+import type { ChatReportRow, OfferRow, ReportRow, RowPage } from '../models/rows'
 
 /**
  * 목 모드의 요청 상세 데이터 원천. **동적 import로만** 접근한다. 정적 import를
@@ -179,5 +180,9 @@ export const mockDetail = {
 
   reports(proposalId: string, page: number, size: number): RowPage<ReportRow> {
     return toRowPage(findDemoReportsOf(proposalId).map(toReportRow), page, size)
+  },
+
+  chatReports(proposalId: string, page: number, size: number): RowPage<ChatReportRow> {
+    return toRowPage(findDemoChatReportsOf(proposalId).map(toChatReportRow), page, size)
   },
 }

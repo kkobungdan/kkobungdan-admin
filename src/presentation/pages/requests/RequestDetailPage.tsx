@@ -11,6 +11,8 @@ import { Tabs } from '../../components/Tabs'
 import { formatAmount } from '../../components/formatters'
 import { toQueryErrorMessage } from '../../components/queryFeedback'
 import type { ActionState } from '../../models/detailViews'
+import { mergeRequestReports } from '../../models/requestReportRows'
+import type { RowPage } from '../../models/rows'
 import {
   DETAIL_PAGE_SIZE,
   isMockDetailMode,
@@ -19,6 +21,7 @@ import {
   usePayoutDetailQuery,
   useProposalDetailQuery,
   useProposalDisputeQuery,
+  useProposalChatReportsQuery,
   useProposalOffersQuery,
   useProposalReportsQuery,
   useRefundDetailQuery,
@@ -47,6 +50,7 @@ import { MissionInfoTab } from './tabs/MissionInfoTab'
 import { OfferListTab } from './tabs/OfferListTab'
 import { RefundInfoTab } from './tabs/RefundInfoTab'
 import { ReportInfoTab } from './tabs/ReportInfoTab'
+import type { ReportSourceTruncation } from './tabs/ReportInfoTab'
 import { REQUEST_TABS, parseRequestTab } from './requestTabs'
 
 /**
@@ -55,6 +59,7 @@ import { REQUEST_TABS, parseRequestTab } from './requestTabs'
  * 화면은 mutation 성공 → 무효화 → 재조회 결과만 그린다.
  *
  * 남는 로컬 상태는 모달 열림 플래그, 탭 쿼리스트링, 두 목록의 페이지뿐이다.
+ * 신고 탭의 페이지는 게시글·채팅 신고를 합친 결과를 화면에서 나누는 인덱스다.
  */
 
 const MOCK_ACTION_NOTICE = '목 모드에서는 처리할 수 없습니다.'
@@ -79,6 +84,14 @@ function toActionState(mutations: MutationLike[], mockMode: boolean): ActionStat
     disabledReason: mockMode ? MOCK_ACTION_NOTICE : null,
     reset: () => mutations.forEach((mutation) => mutation.reset()),
   }
+}
+
+/** 서버 최대 크기로도 다 받지 못한 출처는 화면에 전체 건수와 표시 건수를 알린다. */
+function truncationOf<T>(page: RowPage<T> | undefined): ReportSourceTruncation | null {
+  if (page === undefined || page.totalElements <= page.rows.length) {
+    return null
+  }
+  return { total: page.totalElements, shown: page.rows.length }
 }
 
 function RequestDetailView({ proposalId }: { proposalId: string }) {
@@ -111,7 +124,8 @@ function RequestDetailView({ proposalId }: { proposalId: string }) {
     missionId,
     mission?.payoutTarget ?? false,
   )
-  const reportsQuery = useProposalReportsQuery(proposalId, reportPage)
+  const reportsQuery = useProposalReportsQuery(proposalId)
+  const chatReportsQuery = useProposalChatReportsQuery(proposalId)
 
   const confirmPayment = useConfirmPayment()
   const cancelProposal = useCancelProposal()
@@ -167,6 +181,16 @@ function RequestDetailView({ proposalId }: { proposalId: string }) {
   }
 
   const offerCount = offersQuery.data?.totalElements ?? 0
+
+  const chatReportRows = chatReportsQuery.data?.rows ?? []
+  const mergedReports = mergeRequestReports(reportsQuery.data?.rows ?? [], chatReportRows)
+  const reportTotalPages = Math.ceil(mergedReports.length / DETAIL_PAGE_SIZE)
+  // 처리 뒤 재조회로 행이 줄어 현재 페이지가 사라지면 첫 페이지를 그린다.
+  const currentReportPage = reportPage < reportTotalPages ? reportPage : 0
+  const pagedReports = mergedReports.slice(
+    currentReportPage * DETAIL_PAGE_SIZE,
+    (currentReportPage + 1) * DETAIL_PAGE_SIZE,
+  )
 
   /** 처리 성공 시에만 resolve한다. 모달은 이 promise를 보고 닫는다. */
   const runDisputeResolve = (outcome: 'COMPLETED' | 'FAILED', adminNote: string) => {
@@ -407,24 +431,44 @@ function RequestDetailView({ proposalId }: { proposalId: string }) {
           ) : null}
 
           {activeTab === 'report' ? (
+            // 두 출처 중 하나만 실패하면 나머지는 그리고 실패한 쪽만 표 위에 알린다.
             <QuerySection
               header={null}
-              isPending={reportsQuery.isLoading}
-              isError={reportsQuery.isError}
-              error={reportsQuery.error}
-              onRetry={() => void reportsQuery.refetch()}
+              isPending={reportsQuery.isLoading || chatReportsQuery.isLoading}
+              isError={reportsQuery.isError && chatReportsQuery.isError}
+              error={reportsQuery.error ?? chatReportsQuery.error}
+              onRetry={() => {
+                void reportsQuery.refetch()
+                void chatReportsQuery.refetch()
+              }}
               footer={
                 <Pagination
-                  page={reportPage}
-                  totalPages={reportsQuery.data?.totalPages ?? 0}
-                  totalElements={reportsQuery.data?.totalElements ?? 0}
-                  pageSize={reportsQuery.data?.pageSize ?? DETAIL_PAGE_SIZE}
+                  page={currentReportPage}
+                  totalPages={reportTotalPages}
+                  totalElements={mergedReports.length}
+                  pageSize={DETAIL_PAGE_SIZE}
                   onChange={setReportPage}
                 />
               }
             >
               <ReportInfoTab
-                reports={reportsQuery.data?.rows ?? []}
+                rows={pagedReports}
+                chatReportsAll={chatReportRows}
+                sourceErrors={{
+                  proposal: reportsQuery.isError
+                    ? toQueryErrorMessage(reportsQuery.error)
+                    : null,
+                  chat: chatReportsQuery.isError
+                    ? toQueryErrorMessage(chatReportsQuery.error)
+                    : null,
+                }}
+                onRetrySource={(kind) =>
+                  void (kind === 'proposal' ? reportsQuery.refetch() : chatReportsQuery.refetch())
+                }
+                truncated={{
+                  proposal: truncationOf(reportsQuery.data),
+                  chat: truncationOf(chatReportsQuery.data),
+                }}
                 requestStatusLabel={request.statusLabel}
                 action={reportAction}
                 onReview={runReportReview}

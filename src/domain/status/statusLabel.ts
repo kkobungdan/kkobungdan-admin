@@ -1,3 +1,4 @@
+import type { ChatReportStatus } from './chatReportStatus'
 import type { DisputeProcessStatus } from './disputeStatus'
 import type { MissionStatus } from './missionStatus'
 import type { OfferStatus } from './offerStatus'
@@ -72,6 +73,13 @@ const REPORT_STATUS_LABELS: Record<ProposalReportStatus, string> = {
 
 export function toReportStatusLabel(status: ProposalReportStatus): string {
   return REPORT_STATUS_LABELS[status]
+}
+
+/** 채팅 신고는 게시글 신고와 상태 집합이 같아 같은 라벨을 쓴다. */
+const CHAT_REPORT_STATUS_LABELS: Record<ChatReportStatus, string> = REPORT_STATUS_LABELS
+
+export function toChatReportStatusLabel(status: ChatReportStatus): string {
+  return CHAT_REPORT_STATUS_LABELS[status]
 }
 
 const DISPUTE_STATUS_LABELS: Record<DisputeProcessStatus, string> = {

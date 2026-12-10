@@ -24,7 +24,7 @@ export interface AdminDisputeDetailResponse extends AdminDisputeSummaryResponse 
   targetRole: string
   reasonQuestionId: number
   reasonQuestionText: string
-  detailReason: string
+  detailReason?: string | null
   proposalStatus: ProposalStatus
   offerStatus: OfferStatus
   adminNote?: string | null

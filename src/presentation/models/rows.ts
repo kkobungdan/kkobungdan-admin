@@ -1,3 +1,5 @@
+import type { ChatReportStatus } from '../../domain/status/chatReportStatus'
+
 /**
  * 목록 표가 그리는 화면 모델(view-model)이다. 목 데이터와 서버 응답 두 원천이
  * 같은 표를 채워야 하므로, 표 컴포넌트는 어느 쪽 원천도 직접 알지 않고 이 모델만 본다.
@@ -82,6 +84,24 @@ export interface UserRow {
   name: string
   createdAt: string
   missionCount: number
+}
+
+export interface ChatReportRow {
+  reportId: string
+  roomId: string
+  proposalId: string
+  reporterId: string
+  /** 서버 표시값 그대로('탈퇴한 사용자' 포함). */
+  reporterName: string
+  reportedUserId: string
+  reportedUserName: string
+  reasonQuestionText: string
+  detailReason: string | null
+  /** 처리 가능 여부 판단(`isChatReportReviewable`)에 쓰는 서버 상태값. */
+  status: ChatReportStatus
+  statusLabel: string
+  reportedAt: string
+  reviewedAt: string | null
 }
 
 export interface ReportRow {

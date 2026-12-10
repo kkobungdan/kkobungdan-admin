@@ -1,3 +1,4 @@
+import type { AdminChatReportResponse } from '../../data/api/contracts/chatReport'
 import type { AdminDisputeSummaryResponse } from '../../data/api/contracts/dispute'
 import type { MissionResponse } from '../../data/api/contracts/mission'
 import type { AdminOfferSummaryResponse } from '../../data/api/contracts/offer'
@@ -6,6 +7,7 @@ import type { AdminProposalReportResponse } from '../../data/api/contracts/propo
 import type { AdminRefundSummaryResponse } from '../../data/api/contracts/refund'
 import type { AdminUserSummaryResponse } from '../../data/api/contracts/user'
 import {
+  toChatReportStatusLabel,
   toDisputeStatusLabel,
   toMissionPayoutStatusLabel,
   toMissionStatusLabel,
@@ -17,6 +19,7 @@ import {
 import { formatDateTime } from '../components/formatters'
 import { optionalText } from './optionalText'
 import type {
+  ChatReportRow,
   DisputeRow,
   MissionRow,
   OfferRow,
@@ -133,5 +136,26 @@ export function toReportRowFromApi(dto: AdminProposalReportResponse): ReportRow 
     detailReason: dto.detailReason ?? null,
     statusLabel: toReportStatusLabel(dto.status),
     reportedAt: formatDateTime(dto.createdAt),
+  }
+}
+
+export function toChatReportRowFromApi(dto: AdminChatReportResponse): ChatReportRow {
+  return {
+    reportId: String(dto.id),
+    roomId: String(dto.roomId),
+    proposalId: String(dto.proposalId),
+    reporterId: dto.reporterId,
+    reporterName: dto.reporterName,
+    reportedUserId: dto.reportedUserId,
+    reportedUserName: dto.reportedUserName,
+    reasonQuestionText: dto.reasonQuestionText,
+    detailReason: dto.detailReason ?? null,
+    status: dto.status,
+    statusLabel: toChatReportStatusLabel(dto.status),
+    reportedAt: formatDateTime(dto.createdAt),
+    reviewedAt:
+      dto.reviewedAt === undefined || dto.reviewedAt === null
+        ? null
+        : formatDateTime(dto.reviewedAt),
   }
 }

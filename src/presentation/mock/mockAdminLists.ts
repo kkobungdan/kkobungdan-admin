@@ -1,3 +1,4 @@
+import { DEMO_CHAT_MESSAGES, DEMO_CHAT_REPORTS } from '../demo/demoChatReports'
 import { DEMO_DISPUTES } from '../demo/demoDisputes'
 import { DEMO_MISSIONS } from '../demo/demoMissions'
 import { DEMO_OFFERS } from '../demo/demoOffers'
@@ -6,7 +7,9 @@ import { DEMO_REFUNDS } from '../demo/demoRefunds'
 import { DEMO_REQUEST_SUMMARIES, hasDemoDisputeOnOffer } from '../demo/demoSelectors'
 import { DEMO_USERS } from '../demo/demoUsers'
 import { ALL_STATUS_OPTION } from '../../domain/status/statusFilter'
+import type { ChatMessagePage } from '../models/chatMessageView'
 import type {
+  ChatReportRow,
   DisputeRow,
   MissionRow,
   OfferRow,
@@ -17,6 +20,8 @@ import type {
   UserRow,
 } from '../models/rows'
 import {
+  toChatMessageView,
+  toChatReportRow,
   toDisputeRow,
   toMissionRow,
   toOfferRow,
@@ -63,6 +68,9 @@ function toRowPage<T>(rows: T[], page: number, size: number): RowPage<T> {
     pageSize: size,
   }
 }
+
+/** 관리자 채팅 조회 한 번의 건수(서버 고정값). */
+const CHAT_MESSAGE_PAGE_SIZE = 30
 
 interface BaseParams {
   statusLabel: string
@@ -170,5 +178,36 @@ export const mockLists = {
         ]),
     ).map(toReportRow)
     return toRowPage(rows, params.page, params.size)
+  },
+
+  /** 서버 `keyword` 대상(신고 ID·요청 ID·신고자 ID·사유·상세 사유)만 거른다. 서버처럼 오래된 순이다. */
+  chatReports(params: KeywordParams): RowPage<ChatReportRow> {
+    const rows = DEMO_CHAT_REPORTS.filter(
+      (report) =>
+        matchesStatus(params.statusLabel, report.reportStatus) &&
+        matchesKeyword(params.keyword, [
+          report.reportId,
+          report.proposalId,
+          report.reporterId,
+          report.reasonQuestionText,
+          report.detailReason ?? null,
+        ]),
+    )
+      .sort((a, b) => a.reportedAt.localeCompare(b.reportedAt))
+      .map(toChatReportRow)
+    return toRowPage(rows, params.page, params.size)
+  },
+
+  /** 서버 규약과 같이 `beforeSeq`보다 앞선 최신 30건을 seq 오름차순으로 준다. */
+  chatMessages(roomId: string, beforeSeq: number | undefined): ChatMessagePage {
+    const earlier = DEMO_CHAT_MESSAGES.filter(
+      (message) =>
+        message.roomId === roomId && (beforeSeq === undefined || message.seq < beforeSeq),
+    ).sort((a, b) => a.seq - b.seq)
+    const start = Math.max(earlier.length - CHAT_MESSAGE_PAGE_SIZE, 0)
+    return {
+      messages: earlier.slice(start).map(toChatMessageView),
+      hasPrevious: start > 0,
+    }
   },
 }

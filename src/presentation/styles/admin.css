@@ -84,6 +84,31 @@ body {
   font-weight: 600;
 }
 
+.or-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.or-nav-group-label {
+  cursor: default;
+}
+
+.or-nav-group-label:hover {
+  background: none;
+  color: var(--or-text-muted);
+}
+
+.or-nav-group-label.is-group-active,
+.or-nav-group-label.is-group-active:hover {
+  color: var(--or-primary);
+  font-weight: 600;
+}
+
+.or-nav-subitem {
+  padding-left: calc(var(--or-space-3) + 14px);
+}
+
 .or-sidebar-foot {
   margin-top: auto;
   padding: var(--or-space-3);
@@ -707,8 +732,10 @@ body {
 .or-modal {
   width: 100%;
   max-width: 440px;
+  display: flex;
+  flex-direction: column;
   max-height: calc(100vh - 64px);
-  overflow-y: auto;
+  overflow: hidden;
   background: var(--or-surface);
   border-radius: var(--or-radius-lg);
   box-shadow: var(--or-shadow-pop);
@@ -718,6 +745,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
   gap: var(--or-space-3);
   padding: var(--or-space-5) var(--or-space-5) var(--or-space-3);
 }
@@ -742,8 +770,16 @@ body {
 .or-modal-body {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   gap: var(--or-space-4);
+  min-height: 0;
   padding: 0 var(--or-space-5) var(--or-space-5);
+  overflow-y: auto;
+}
+
+/* 본문만 스크롤하므로 내부 블록은 줄어들지 않고 스크롤 높이에 포함된다. */
+.or-modal-body > * {
+  flex-shrink: 0;
 }
 
 .or-modal-desc {
@@ -754,12 +790,12 @@ body {
 
 .or-modal-foot {
   display: flex;
+  flex-shrink: 0;
   justify-content: flex-end;
   gap: var(--or-space-2);
   padding: var(--or-space-4) var(--or-space-5);
   border-top: 1px solid var(--or-border);
   background: var(--or-surface-alt);
-  border-radius: 0 0 var(--or-radius-lg) var(--or-radius-lg);
 }
 
 /* ---------- shared blocks ---------- */
@@ -1072,4 +1108,47 @@ body {
 
 .or-toast-close:hover {
   color: var(--or-text);
+}
+
+/* ---------- chat transcript ---------- */
+
+.or-chat-transcript {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--or-space-2);
+}
+
+.or-chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--or-space-2);
+  max-height: 320px;
+  margin: 0;
+  padding: var(--or-space-3);
+  overflow-y: auto;
+  border: 1px solid var(--or-border);
+  border-radius: var(--or-radius);
+  background: var(--or-surface-alt);
+  list-style: none;
+}
+
+.or-chat-message {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+  word-break: break-word;
+}
+
+.or-chat-system {
+  padding: var(--or-space-2);
+  border-radius: var(--or-radius);
+  background: var(--or-surface);
+  color: var(--or-text-muted);
+}
+
+.or-chat-meta {
+  color: var(--or-text-subtle);
+  font-size: 11px;
 }

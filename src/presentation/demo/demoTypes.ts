@@ -150,3 +150,30 @@ export interface DemoProposalReport {
   reportStatus: DemoProcessStatus
   proposalStatus: DemoRequestStatus
 }
+
+export interface DemoChatReport {
+  reportId: string
+  roomId: string
+  proposalId: string
+  reporterId: string
+  reporterName: string
+  reportedUserId: string
+  reportedUserName: string
+  reasonQuestionText: string
+  detailReason?: string
+  reportedAt: string
+  reviewedAt?: string
+  reportStatus: DemoProcessStatus
+}
+
+export interface DemoChatMessage {
+  roomId: string
+  seq: number
+  kind: 'user' | 'system'
+  senderId?: string
+  senderRole?: '행님' | '꼬붕'
+  content: string
+  /** 시스템 채팅의 꼬붕용 문구. */
+  runnerContent?: string
+  sentAt: string
+}

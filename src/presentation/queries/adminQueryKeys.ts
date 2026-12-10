@@ -12,6 +12,8 @@ export type AdminQueryDomain =
   | 'refund'
   | 'payout'
   | 'report'
+  | 'chatReport'
+  | 'chatMessage'
   | 'user'
 
 export type AdminQueryParams = Record<string, unknown>

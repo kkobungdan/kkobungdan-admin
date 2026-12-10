@@ -1,5 +1,6 @@
 // UI 개발용 임시 데이터. 서버 계약/Domain 모델이 아니며 연동 시 이 디렉토리를 통째로 삭제한다.
 
+import { DEMO_CHAT_REPORTS } from './demoChatReports'
 import { DEMO_DISPUTES } from './demoDisputes'
 import { DEMO_MISSIONS } from './demoMissions'
 import { DEMO_OFFERS } from './demoOffers'
@@ -7,6 +8,7 @@ import { DEMO_PROPOSAL_REPORTS } from './demoProposalReports'
 import { DEMO_REFUNDS } from './demoRefunds'
 import { DEMO_REQUESTS } from './demoRequests'
 import type {
+  DemoChatReport,
   DemoDispute,
   DemoMission,
   DemoOffer,
@@ -20,6 +22,13 @@ import type {
 export function findDemoReportsOf(proposalId: string): DemoProposalReport[] {
   return DEMO_PROPOSAL_REPORTS.filter(
     (report) => report.proposalId === proposalId,
+  )
+}
+
+/** 서버처럼 오래된 접수 순이다. */
+export function findDemoChatReportsOf(proposalId: string): DemoChatReport[] {
+  return DEMO_CHAT_REPORTS.filter((report) => report.proposalId === proposalId).sort((a, b) =>
+    a.reportedAt.localeCompare(b.reportedAt),
   )
 }
 

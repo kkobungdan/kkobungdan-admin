@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { UseQueryResult } from '@tanstack/react-query'
 import {
   listAdminDisputes,
+  listChatReports,
   listAdminMissions,
   listAdminOffers,
   listAdminProposals,
@@ -10,6 +11,7 @@ import {
   listProposalReports,
 } from '../../data/api/adminApi'
 import {
+  toChatReportStatusFilter,
   toDisputeStatusFilter,
   toMissionStatusFilter,
   toOfferStatusFilter,
@@ -18,6 +20,7 @@ import {
   toReportStatusFilter,
 } from '../../domain/status/statusFilter'
 import {
+  toChatReportRowFromApi,
   toDisputeRowFromApi,
   toMissionRowFromApi,
   toOfferRowFromApi,
@@ -27,6 +30,7 @@ import {
   toUserRowFromApi,
 } from '../models/adminRows'
 import type {
+  ChatReportRow,
   DisputeRow,
   MissionRow,
   OfferRow,
@@ -308,6 +312,42 @@ export function useReportListQuery(
         size: LIST_PAGE_SIZE,
       })
       return toRowPage(result, toReportRowFromApi)
+    },
+  })
+}
+
+/**
+ * `GET /v1/admin/chat-reports`는 상태와 `keyword`(신고 ID·요청 ID·신고자 ID·사유·
+ * 상세 사유)로 조회한다. 정렬은 서버가 정한다(오래된 순).
+ */
+export function useChatReportListQuery(
+  params: KeywordListParams,
+): UseQueryResult<RowPage<ChatReportRow>> {
+  const { statusLabel, keyword, page } = params
+  return useQuery({
+    queryKey: adminListKey('chatReport', {
+      status: statusLabel,
+      keyword,
+      page,
+      size: LIST_PAGE_SIZE,
+    }),
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      if (import.meta.env.DEV && isMockEnabled()) {
+        return (await loadMock()).chatReports({
+          statusLabel,
+          keyword,
+          page,
+          size: LIST_PAGE_SIZE,
+        })
+      }
+      const result = await listChatReports({
+        status: toChatReportStatusFilter(statusLabel),
+        keyword: keyword.trim() === '' ? undefined : keyword.trim(),
+        page,
+        size: LIST_PAGE_SIZE,
+      })
+      return toRowPage(result, toChatReportRowFromApi)
     },
   })
 }
