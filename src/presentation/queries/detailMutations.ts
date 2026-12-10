@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { UseMutationResult } from '@tanstack/react-query'
 import {
+  acceptChatReport,
   acceptProposalReport,
   cancelAdminProposal,
   completeAdminPayout,
@@ -8,12 +9,16 @@ import {
   confirmDepositAdminRefund,
   confirmProposalPayment,
   rejectAdminPayout,
+  rejectChatReport,
   rejectProposalReport,
   resolveAdminDispute,
   voidAdminRefund,
 } from '../../data/api/adminApi'
 import { ApiError } from '../../data/api/apiError'
 import type { AdminNoteRequest } from '../../data/api/contracts/adminNote'
+import { toChatReportRowFromApi } from '../models/adminRows'
+import type { ChatReportRow } from '../models/rows'
+import { toNumericId } from './detailQueries'
 import type { MissionResolution } from '../../domain/status/missionStatus'
 import type { AdminMutationAction } from './invalidation'
 import { invalidateAdmin } from './invalidation'
@@ -145,5 +150,30 @@ export function useReviewReport() {
       decision === 'accept'
         ? acceptProposalReport(reportId)
         : rejectProposalReport(reportId),
+  )
+}
+
+/**
+ * 채팅 신고 승인·반려. 요청 본문이 없고, 서버가 갱신한 신고(상태 + 처리 시각)를
+ * 돌려주므로 화면 모델로 바꿔 돌려준다. 알림 발송은 서버가 한다.
+ */
+export function useReviewChatReport() {
+  return useAdminMutation(
+    'processChatReport',
+    async ({
+      reportId,
+      decision,
+    }: {
+      reportId: string
+      decision: ReportDecision
+    }): Promise<ChatReportRow> => {
+      const id = toNumericId(reportId)
+      if (id === null) {
+        throw new Error(`Invalid chat report id: ${reportId}`)
+      }
+      const result =
+        decision === 'accept' ? await acceptChatReport(id) : await rejectChatReport(id)
+      return toChatReportRowFromApi(result)
+    },
   )
 }

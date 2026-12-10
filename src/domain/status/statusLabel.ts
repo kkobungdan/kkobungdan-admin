@@ -1,3 +1,4 @@
+import type { ChatReportStatus } from './chatReportStatus'
 import type { DisputeProcessStatus } from './disputeStatus'
 import type { MissionStatus } from './missionStatus'
 import type { OfferStatus } from './offerStatus'
@@ -72,6 +73,16 @@ const REPORT_STATUS_LABELS: Record<ProposalReportStatus, string> = {
 
 export function toReportStatusLabel(status: ProposalReportStatus): string {
   return REPORT_STATUS_LABELS[status]
+}
+
+const CHAT_REPORT_STATUS_LABELS: Record<ChatReportStatus, string> = {
+  PENDING: '대기',
+  ACCEPTED: '승인',
+  REJECTED: '반려',
+}
+
+export function toChatReportStatusLabel(status: ChatReportStatus): string {
+  return CHAT_REPORT_STATUS_LABELS[status]
 }
 
 const DISPUTE_STATUS_LABELS: Record<DisputeProcessStatus, string> = {

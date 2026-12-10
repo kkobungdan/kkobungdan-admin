@@ -190,6 +190,12 @@ export function ReportInfoTab({
         </div>
         <ul className="or-notice-list">
           <li>연결된 지원·미션 상태는 바뀌지 않습니다.</li>
+          {/* 승인으로 요청이 내려갈 때만 보내는 안내다. 이미 취소된 요청이면 내려갈 요청이 없다. */}
+          {alreadyCancelled ? null : (
+            <li>
+              처리 완료(승인) 시 대기 중인 지원자와 행님에게 요청이 내려갔다는 안내가 갑니다.
+            </li>
+          )}
         </ul>
       </ConfirmModal>
     </>

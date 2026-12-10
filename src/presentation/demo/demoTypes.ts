@@ -150,3 +150,33 @@ export interface DemoProposalReport {
   reportStatus: DemoProcessStatus
   proposalStatus: DemoRequestStatus
 }
+
+/** 채팅 신고 처리 상태. 게시글 신고와 라벨 집합이 다르다. */
+export type DemoChatReportStatus = '대기' | '승인' | '반려'
+
+export interface DemoChatReport {
+  reportId: string
+  roomId: string
+  proposalId: string
+  reporterId: string
+  reporterName: string
+  reportedUserId: string
+  reportedUserName: string
+  reasonQuestionText: string
+  detailReason?: string
+  reportedAt: string
+  reviewedAt?: string
+  reportStatus: DemoChatReportStatus
+}
+
+export interface DemoChatMessage {
+  roomId: string
+  seq: number
+  kind: 'user' | 'system'
+  senderId?: string
+  senderRole?: '행님' | '꼬붕'
+  content: string
+  /** 시스템 채팅의 꼬붕용 문구. */
+  runnerContent?: string
+  sentAt: string
+}

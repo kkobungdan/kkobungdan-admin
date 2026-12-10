@@ -5,6 +5,7 @@ import { SessionExpiredToast } from '../auth/SessionExpiredToast'
 import { AdminQueryProvider } from '../queries/AdminQueryProvider'
 import { AdminLayout } from '../layout/AdminLayout'
 import { LoginPage } from '../pages/auth/LoginPage'
+import { ChatReportListPage } from '../pages/chatReports/ChatReportListPage'
 import { DashboardPage } from '../pages/dashboard/DashboardPage'
 import { DisputeListPage } from '../pages/disputes/DisputeListPage'
 import { MissionListPage } from '../pages/missions/MissionListPage'
@@ -36,6 +37,7 @@ export function AppRouter() {
                 <Route path={PATHS.disputes} element={<DisputeListPage />} />
                 <Route path={PATHS.refunds} element={<RefundListPage />} />
                 <Route path={PATHS.reports} element={<ReportListPage />} />
+                <Route path={PATHS.chatReports} element={<ChatReportListPage />} />
                 <Route path={PATHS.users} element={<UserListPage />} />
               </Route>
             </Route>

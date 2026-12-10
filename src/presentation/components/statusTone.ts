@@ -25,6 +25,9 @@ const TONE_BY_LABEL: Record<string, StatusTone> = {
   '확인 필요': 'amber',
   '처리 완료': 'green',
   '반려': 'crimson',
+  // 채팅 신고 처리 상태.
+  대기: 'rose',
+  승인: 'green',
   행님: 'violet',
   꼬붕: 'cobalt',
 }

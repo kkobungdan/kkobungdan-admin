@@ -1,3 +1,5 @@
+import { CHAT_REPORT_STATUSES } from './chatReportStatus'
+import type { ChatReportStatus } from './chatReportStatus'
 import { DISPUTE_PROCESS_STATUSES } from './disputeStatus'
 import { MISSION_STATUSES } from './missionStatus'
 import { OFFER_STATUSES } from './offerStatus'
@@ -7,6 +9,7 @@ import { PROPOSAL_REPORT_STATUSES } from './proposalReportStatus'
 import type { ProposalReportStatus } from './proposalReportStatus'
 import { PROPOSAL_STATUSES } from './proposalStatus'
 import {
+  toChatReportStatusLabel,
   toDisputeStatusLabel,
   toMissionStatusLabel,
   toOfferStatusLabel,
@@ -96,4 +99,14 @@ export function toReportStatusFilter(
   option: string,
 ): ProposalReportStatus | undefined {
   return reportFilter.toFilter(option)?.[0]
+}
+
+const chatReportFilter = buildStatusFilter(CHAT_REPORT_STATUSES, toChatReportStatusLabel)
+export const CHAT_REPORT_STATUS_FILTER_OPTIONS = chatReportFilter.options
+
+/** `GET /v1/admin/chat-reports`의 `status`도 단일값이다. 라벨과 상태값이 1:1이다. */
+export function toChatReportStatusFilter(
+  option: string,
+): ChatReportStatus | undefined {
+  return chatReportFilter.toFilter(option)?.[0]
 }
