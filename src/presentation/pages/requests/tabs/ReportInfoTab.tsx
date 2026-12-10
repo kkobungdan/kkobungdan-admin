@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { isChatReportReviewable } from '../../../../domain/status/chatReportStatus'
 import { Button } from '../../../components/Button'
 import { ConfirmModal } from '../../../components/ConfirmModal'
 import { DataTable } from '../../../components/DataTable'
@@ -15,7 +14,7 @@ import type { RequestReportKind, RequestReportRow } from '../../../models/reques
 import type { ChatReportRow, ReportRow } from '../../../models/rows'
 import type { ReportDecision } from '../../../queries/detailMutations'
 import { ChatReportDetailModal } from '../../chatReports/ChatReportDetailModal'
-import { useChatReportSelection } from '../../chatReports/useChatReportSelection'
+import { useChatReportReview } from '../../chatReports/useChatReportReview'
 
 /** 한 출처가 서버 최대 크기보다 많아 일부만 받았을 때의 건수. */
 export interface ReportSourceTruncation {
@@ -54,7 +53,12 @@ export function ReportInfoTab({
 }: ReportInfoTabProps) {
   const [detailReport, setDetailReport] = useState<ReportRow | null>(null)
   const [processTarget, setProcessTarget] = useState<ReportRow | null>(null)
-  const chatSelection = useChatReportSelection(chatReportsAll)
+  const chat = useChatReportReview(chatReportsAll)
+  // 채팅 행은 이번 세션의 처리 결과와 409를 반영해 그린다(낡은 '미처리'와 처리 버튼이 남지 않게).
+  const tableRows = rows.map(
+    (report): RequestReportRow =>
+      report.kind === 'chat' ? { kind: 'chat', row: chat.view(report.row) } : report,
+  )
 
   const alreadyCancelled = requestStatusLabel === '취소'
 
@@ -96,14 +100,14 @@ export function ReportInfoTab({
       })}
 
       <DataTable
-        rows={rows}
+        rows={tableRows}
         rowKey={requestReportKey}
         emptyMessage="접수된 신고가 없습니다."
         emptyHint="이 요청에 게시글·채팅 신고가 접수되면 이곳에 표시됩니다."
         onRowClick={(report) =>
           report.kind === 'proposal'
             ? setDetailReport(report.row)
-            : chatSelection.select(report.row)
+            : chat.openDetail(report.row)
         }
         columns={[
           {
@@ -148,14 +152,14 @@ export function ReportInfoTab({
             render: (report) => {
               if (report.kind === 'chat') {
                 const chatReport = report.row
-                // 승인·반려와 목 모드 차단은 채팅 신고 상세 모달이 맡는다.
-                return isChatReportReviewable(chatReport.status) ? (
+                return chat.canProcess(chatReport) ? (
                   <Button
                     size="sm"
                     variant="primary"
+                    disabled={chat.disabled || chat.pending}
                     onClick={(event) => {
                       event.stopPropagation()
-                      chatSelection.select(chatReport)
+                      chat.openProcess(chatReport)
                     }}
                   >
                     신고 처리
@@ -283,13 +287,44 @@ export function ReportInfoTab({
         </ul>
       </ConfirmModal>
 
-      {chatSelection.modalProps === null ? null : (
-        <ChatReportDetailModal
-          key={chatSelection.modalProps.report.reportId}
-          {...chatSelection.modalProps}
-          showRequestShortcut={false}
-        />
-      )}
+      <ChatReportDetailModal report={chat.detail} onClose={chat.closeDetail} />
+
+      <ConfirmModal
+        open={chat.processTarget !== null}
+        title="신고 처리"
+        description={`신고 #${chat.processTarget?.reportId ?? ''}을 처리 완료하면 신고당한 사람에게 경고가 갑니다. 반려하면 신고한 사람에게 검토 완료 알림만 갑니다.`}
+        confirmLabel="처리 완료"
+        closeLabel="닫기"
+        rejectLabel="반려"
+        // 409로 이미 처리된 걸 알게 된 뒤에는 다시 누를 수 없게 막는다.
+        disabled={
+          chat.pending ||
+          chat.disabled ||
+          chat.processTarget === null ||
+          !chat.canProcess(chat.processTarget)
+        }
+        error={chat.error}
+        onReject={() => chat.submit('reject')}
+        onClose={chat.closeProcess}
+        onConfirm={() => chat.submit('accept')}
+      >
+        {chat.processTarget ? (
+          <div className="or-panel">
+            <div className="or-kv-row">
+              <span className="or-kv-label">신고자</span>
+              <span>{chat.processTarget.reporterName}</span>
+            </div>
+            <div className="or-kv-row">
+              <span className="or-kv-label">신고당한 사람</span>
+              <span>{chat.processTarget.reportedUserName}</span>
+            </div>
+          </div>
+        ) : null}
+        <ul className="or-notice-list">
+          <li>처리 완료 시 신고한 사람에게 처리 완료, 신고당한 사람에게 경고 알림이 갑니다.</li>
+          <li>반려 시 신고한 사람에게 검토 완료 알림이 갑니다.</li>
+        </ul>
+      </ConfirmModal>
     </>
   )
 }
