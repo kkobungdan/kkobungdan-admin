@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { FilterSelect } from '../../components/FilterSelect'
 import { PageHeader } from '../../components/PageHeader'
 import { Pagination } from '../../components/Pagination'
@@ -9,13 +10,14 @@ import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { parseListPage, useResetOutOfRangePage } from '../../hooks/useListPage'
 import { useQueryState } from '../../hooks/useQueryState'
 import { useChatReportListQuery } from '../../queries/listQueries'
-import { ChatReportDetailModal } from './ChatReportDetailModal'
+import { requestDetailPath } from '../../routes/paths'
 import { ChatReportTable } from './ChatReportTable'
-import { useChatReportSelection } from './useChatReportSelection'
 
 const QUERY_DEFAULTS = { q: '', status: '전체', page: '1' }
 
 export function ChatReportListPage() {
+  const navigate = useNavigate()
+  const location = useLocation()
   const { get, setMany } = useQueryState(QUERY_DEFAULTS)
   const keyword = get('q')
   const status = get('status', CHAT_REPORT_STATUS_FILTER_OPTIONS)
@@ -30,8 +32,6 @@ export function ChatReportListPage() {
     page,
   })
   useResetOutOfRangePage(page, query.data?.totalPages, resetToFirstPage)
-
-  const selection = useChatReportSelection(query.data?.rows ?? [])
 
   return (
     <>
@@ -77,13 +77,13 @@ export function ChatReportListPage() {
           rows={query.data?.rows ?? []}
           emptyMessage="조건에 맞는 채팅 신고가 없습니다."
           emptyHint="검색어나 처리 상태 필터를 변경해 보세요."
-          onRowClick={selection.select}
+          onRowClick={(row) =>
+            navigate(requestDetailPath(row.proposalId, 'report'), {
+              state: { from: location.pathname + location.search },
+            })
+          }
         />
       </QuerySection>
-
-      {selection.modalProps === null ? null : (
-        <ChatReportDetailModal key={selection.modalProps.report.reportId} {...selection.modalProps} />
-      )}
     </>
   )
 }
