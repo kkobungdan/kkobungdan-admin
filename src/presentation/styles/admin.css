@@ -732,8 +732,10 @@ body {
 .or-modal {
   width: 100%;
   max-width: 440px;
+  display: flex;
+  flex-direction: column;
   max-height: calc(100vh - 64px);
-  overflow-y: auto;
+  overflow: hidden;
   background: var(--or-surface);
   border-radius: var(--or-radius-lg);
   box-shadow: var(--or-shadow-pop);
@@ -743,6 +745,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
   gap: var(--or-space-3);
   padding: var(--or-space-5) var(--or-space-5) var(--or-space-3);
 }
@@ -767,8 +770,16 @@ body {
 .or-modal-body {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   gap: var(--or-space-4);
+  min-height: 0;
   padding: 0 var(--or-space-5) var(--or-space-5);
+  overflow-y: auto;
+}
+
+/* 본문만 스크롤하므로 내부 블록은 줄어들지 않고 스크롤 높이에 포함된다. */
+.or-modal-body > * {
+  flex-shrink: 0;
 }
 
 .or-modal-desc {
@@ -779,12 +790,12 @@ body {
 
 .or-modal-foot {
   display: flex;
+  flex-shrink: 0;
   justify-content: flex-end;
   gap: var(--or-space-2);
   padding: var(--or-space-4) var(--or-space-5);
   border-top: 1px solid var(--or-border);
   background: var(--or-surface-alt);
-  border-radius: 0 0 var(--or-radius-lg) var(--or-radius-lg);
 }
 
 /* ---------- shared blocks ---------- */
