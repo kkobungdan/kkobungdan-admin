@@ -25,11 +25,8 @@ const TONE_BY_LABEL: Record<string, StatusTone> = {
   '확인 필요': 'amber',
   '처리 완료': 'green',
   '반려': 'crimson',
-  // 채팅 신고 처리 상태.
-  대기: 'rose',
-  승인: 'green',
   행님: 'violet',
-  // 요청 상세 "신고 정보" 탭의 신고 종류. 처리 상태(대기·미처리 rose)와 겹치지 않게 둔다.
+  // 요청 상세 "신고 정보" 탭의 신고 종류. 처리 상태(미처리 rose)와 겹치지 않게 둔다.
   게시글: 'blue',
   채팅: 'indigo',
   꼬붕: 'cobalt',

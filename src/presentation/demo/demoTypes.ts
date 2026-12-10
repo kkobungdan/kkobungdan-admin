@@ -151,9 +151,6 @@ export interface DemoProposalReport {
   proposalStatus: DemoRequestStatus
 }
 
-/** 채팅 신고 처리 상태. 게시글 신고와 라벨 집합이 다르다. */
-export type DemoChatReportStatus = '대기' | '승인' | '반려'
-
 export interface DemoChatReport {
   reportId: string
   roomId: string
@@ -166,7 +163,7 @@ export interface DemoChatReport {
   detailReason?: string
   reportedAt: string
   reviewedAt?: string
-  reportStatus: DemoChatReportStatus
+  reportStatus: DemoProcessStatus
 }
 
 export interface DemoChatMessage {

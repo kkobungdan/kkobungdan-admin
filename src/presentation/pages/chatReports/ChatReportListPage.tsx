@@ -13,7 +13,7 @@ import { ChatReportDetailModal } from './ChatReportDetailModal'
 import { ChatReportTable } from './ChatReportTable'
 import { useChatReportSelection } from './useChatReportSelection'
 
-const QUERY_DEFAULTS = { q: '', status: '대기', page: '1' }
+const QUERY_DEFAULTS = { q: '', status: '전체', page: '1' }
 
 export function ChatReportListPage() {
   const { get, setMany } = useQueryState(QUERY_DEFAULTS)
@@ -37,7 +37,7 @@ export function ChatReportListPage() {
     <>
       <PageHeader
         title="채팅 신고"
-        description="채팅방에서 접수된 신고와 대화 내역을 확인하고 승인 또는 반려할 수 있습니다."
+        description="채팅방에서 접수된 신고와 대화 내역을 확인하고 처리 완료 또는 반려할 수 있습니다."
       />
 
       <QuerySection

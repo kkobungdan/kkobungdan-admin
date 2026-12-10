@@ -1,10 +1,10 @@
 import type {
   DemoChatMessage,
   DemoChatReport,
-  DemoChatReportStatus,
   DemoDispute,
   DemoMission,
   DemoOffer,
+  DemoProcessStatus,
   DemoProposalReport,
   DemoRefund,
   DemoRequestSummary,
@@ -116,9 +116,9 @@ export function toReportRow(report: DemoProposalReport): ReportRow {
   }
 }
 
-const DEMO_CHAT_REPORT_STATUS: Record<DemoChatReportStatus, ChatReportStatus> = {
-  대기: 'PENDING',
-  승인: 'ACCEPTED',
+const DEMO_CHAT_REPORT_STATUS: Record<DemoProcessStatus, ChatReportStatus> = {
+  미처리: 'PENDING',
+  '처리 완료': 'ACCEPTED',
   반려: 'REJECTED',
 }
 

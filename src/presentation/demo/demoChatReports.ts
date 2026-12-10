@@ -14,7 +14,7 @@ export const DEMO_CHAT_REPORTS: DemoChatReport[] = [
     reasonQuestionText: '욕설이나 비하 발언을 했어요.',
     detailReason: '반복적으로 모욕적인 표현을 사용했습니다.',
     reportedAt: '2026-08-21 09:12',
-    reportStatus: '대기',
+    reportStatus: '미처리',
   },
   {
     reportId: '32',
@@ -26,7 +26,7 @@ export const DEMO_CHAT_REPORTS: DemoChatReport[] = [
     reportedUserName: '탈퇴한 사용자',
     reasonQuestionText: '외부 연락처나 다른 앱으로 유도했어요.',
     reportedAt: '2026-08-21 10:40',
-    reportStatus: '대기',
+    reportStatus: '미처리',
   },
   {
     reportId: '30',
@@ -40,7 +40,7 @@ export const DEMO_CHAT_REPORTS: DemoChatReport[] = [
     detailReason: '광고성 메시지를 보냈습니다.',
     reportedAt: '2026-08-20 15:03',
     reviewedAt: '2026-08-20 17:30',
-    reportStatus: '승인',
+    reportStatus: '처리 완료',
   },
   {
     reportId: '29',

@@ -154,7 +154,7 @@ export function useReviewReport() {
 }
 
 /**
- * 채팅 신고 승인·반려. 요청 본문이 없고, 서버가 갱신한 신고(상태 + 처리 시각)를
+ * 채팅 신고 처리 완료·반려. 요청 본문이 없고, 서버가 갱신한 신고(상태 + 처리 시각)를
  * 돌려주므로 화면 모델로 바꿔 돌려준다. 알림 발송은 서버가 한다.
  */
 export function useReviewChatReport() {
