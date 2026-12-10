@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isChatReportReviewable } from '../../../../domain/status/chatReportStatus'
 import { Button } from '../../../components/Button'
 import { ConfirmModal } from '../../../components/ConfirmModal'
 import { DataTable } from '../../../components/DataTable'
@@ -6,25 +7,54 @@ import { InfoCard } from '../../../components/InfoCard'
 import { Modal } from '../../../components/Modal'
 import { StatusBadge } from '../../../components/StatusBadge'
 import type { ActionState } from '../../../models/detailViews'
-import type { ReportRow } from '../../../models/rows'
+import {
+  REQUEST_REPORT_KIND_LABEL,
+  requestReportKey,
+} from '../../../models/requestReportRows'
+import type { RequestReportKind, RequestReportRow } from '../../../models/requestReportRows'
+import type { ChatReportRow, ReportRow } from '../../../models/rows'
 import type { ReportDecision } from '../../../queries/detailMutations'
+import { ChatReportDetailModal } from '../../chatReports/ChatReportDetailModal'
+import { useChatReportSelection } from '../../chatReports/useChatReportSelection'
+
+/** 한 출처가 서버 최대 크기보다 많아 일부만 받았을 때의 건수. */
+export interface ReportSourceTruncation {
+  total: number
+  shown: number
+}
+
+type PerSource<T> = Record<RequestReportKind, T>
 
 interface ReportInfoTabProps {
-  reports: ReportRow[]
+  /** 게시글·채팅 신고를 오래된 순으로 합친 현재 페이지의 행. */
+  rows: RequestReportRow[]
+  /** 받은 채팅 신고 전체. 열린 상세가 페이지를 넘어가도 최신 행을 찾는 데 쓴다. */
+  chatReportsAll: ChatReportRow[]
+  /** 출처별 조회 실패 문구. 한쪽만 실패하면 다른 쪽 행은 그대로 그린다. */
+  sourceErrors: PerSource<string | null>
+  onRetrySource: (kind: RequestReportKind) => void
+  truncated: PerSource<ReportSourceTruncation | null>
   requestStatusLabel: string
   action: ActionState
   /** 성공했을 때만 resolve된다. 모달은 성공했을 때만 닫는다. */
   onReview: (reportId: string, decision: ReportDecision) => Promise<void>
 }
 
+const KINDS: readonly RequestReportKind[] = ['proposal', 'chat']
+
 export function ReportInfoTab({
-  reports,
+  rows,
+  chatReportsAll,
+  sourceErrors,
+  onRetrySource,
+  truncated,
   requestStatusLabel,
   action,
   onReview,
 }: ReportInfoTabProps) {
   const [detailReport, setDetailReport] = useState<ReportRow | null>(null)
   const [processTarget, setProcessTarget] = useState<ReportRow | null>(null)
+  const chatSelection = useChatReportSelection(chatReportsAll)
 
   const alreadyCancelled = requestStatusLabel === '취소'
 
@@ -41,46 +71,99 @@ export function ReportInfoTab({
 
   return (
     <>
+      {KINDS.map((kind) => {
+        const message = sourceErrors[kind]
+        return message === null ? null : (
+          <div key={`error-${kind}`} className="or-toolbar">
+            <p className="or-error-text" role="alert">
+              {REQUEST_REPORT_KIND_LABEL[kind]} 신고를 불러오지 못했습니다: {message}
+            </p>
+            <Button size="sm" variant="secondary" onClick={() => onRetrySource(kind)}>
+              다시 시도
+            </Button>
+          </div>
+        )
+      })}
+
+      {KINDS.map((kind) => {
+        const info = truncated[kind]
+        return info === null ? null : (
+          <p key={`truncated-${kind}`} className="or-help-text">
+            {REQUEST_REPORT_KIND_LABEL[kind]} 신고 전체 {info.total.toLocaleString('ko-KR')}건 중
+            오래된 순 {info.shown.toLocaleString('ko-KR')}건만 표시합니다.
+          </p>
+        )
+      })}
+
       <DataTable
-        rows={reports}
-        rowKey={(report) => report.reportId}
+        rows={rows}
+        rowKey={requestReportKey}
         emptyMessage="접수된 신고가 없습니다."
-        emptyHint="이 요청에 신고가 접수되면 이곳에 표시됩니다."
-        onRowClick={(report) => setDetailReport(report)}
+        emptyHint="이 요청에 게시글·채팅 신고가 접수되면 이곳에 표시됩니다."
+        onRowClick={(report) =>
+          report.kind === 'proposal'
+            ? setDetailReport(report.row)
+            : chatSelection.select(report.row)
+        }
         columns={[
+          {
+            key: 'kind',
+            header: '종류',
+            width: '80px',
+            render: (report) => (
+              <StatusBadge label={REQUEST_REPORT_KIND_LABEL[report.kind]} shape="pill" />
+            ),
+          },
           {
             key: 'reportId',
             header: '신고 ID',
             width: '100px',
             render: (report) => (
-              <span className="or-cell-id">{report.reportId}</span>
+              <span className="or-cell-id">{report.row.reportId}</span>
             ),
           },
           {
             key: 'reporter',
             header: '신고자',
             width: '100px',
-            render: (report) => report.reporterName,
+            render: (report) => report.row.reporterName,
           },
           {
             key: 'reason',
             header: '신고 사유',
-            render: (report) => report.reasonQuestionText,
+            render: (report) => report.row.reasonQuestionText,
           },
           {
             key: 'status',
             header: '처리 상태',
             width: '100px',
             render: (report) => (
-              <StatusBadge label={report.statusLabel} shape="pill" />
+              <StatusBadge label={report.row.statusLabel} shape="pill" />
             ),
           },
           {
             key: 'action',
             header: '처리',
             width: '110px',
-            render: (report) =>
-              report.statusLabel === '미처리' ? (
+            render: (report) => {
+              if (report.kind === 'chat') {
+                const chatReport = report.row
+                // 승인·반려와 목 모드 차단은 채팅 신고 상세 모달이 맡는다.
+                return isChatReportReviewable(chatReport.status) ? (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      chatSelection.select(chatReport)
+                    }}
+                  >
+                    신고 처리
+                  </Button>
+                ) : null
+              }
+              const proposalReport = report.row
+              return proposalReport.statusLabel === '미처리' ? (
                 <Button
                   size="sm"
                   variant="primary"
@@ -88,19 +171,20 @@ export function ReportInfoTab({
                   onClick={(event) => {
                     event.stopPropagation()
                     action.reset()
-                    setProcessTarget(report)
+                    setProcessTarget(proposalReport)
                   }}
                 >
                   신고 처리
                 </Button>
-              ) : null,
+              ) : null
+            },
           },
           {
             key: 'reportedAt',
             header: '신고일',
             width: '140px',
             render: (report) => (
-              <span className="or-cell-muted">{report.reportedAt}</span>
+              <span className="or-cell-muted">{report.row.reportedAt}</span>
             ),
           },
         ]}
@@ -198,6 +282,14 @@ export function ReportInfoTab({
           )}
         </ul>
       </ConfirmModal>
+
+      {chatSelection.modalProps === null ? null : (
+        <ChatReportDetailModal
+          key={chatSelection.modalProps.report.reportId}
+          {...chatSelection.modalProps}
+          showRequestShortcut={false}
+        />
+      )}
     </>
   )
 }

@@ -1,53 +1,37 @@
-import { useCallback, useState } from 'react'
-import { isChatReportReviewable } from '../../../domain/status/chatReportStatus'
+import { useCallback } from 'react'
 import { FilterSelect } from '../../components/FilterSelect'
 import { PageHeader } from '../../components/PageHeader'
 import { Pagination } from '../../components/Pagination'
 import { QuerySection } from '../../components/QuerySection'
+import { SearchInput } from '../../components/SearchInput'
 import { CHAT_REPORT_STATUS_FILTER_OPTIONS } from '../../../domain/status/statusFilter'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { parseListPage, useResetOutOfRangePage } from '../../hooks/useListPage'
 import { useQueryState } from '../../hooks/useQueryState'
-import type { ChatReportRow } from '../../models/rows'
 import { useChatReportListQuery } from '../../queries/listQueries'
 import { ChatReportDetailModal } from './ChatReportDetailModal'
 import { ChatReportTable } from './ChatReportTable'
+import { useChatReportSelection } from './useChatReportSelection'
 
-const QUERY_DEFAULTS = { status: '대기', page: '1' }
-
-/**
- * 상세에 그릴 신고. 재조회된 행이 처리 완료 상태면 그것이 최신이다. 재조회가
- * 실패해 캐시에 '대기' 행이 남아 있어도, 이번 세션에 처리한 결과가 있으면
- * 그 결과를 쓴다(처리 버튼이 되살아나지 않게). 목록에서 빠진 신고는 마지막 값을 쓴다.
- */
-function resolveDetailRow(
-  selected: ChatReportRow,
-  rows: readonly ChatReportRow[],
-  reviewed: ReadonlyMap<string, ChatReportRow>,
-): ChatReportRow {
-  const fresh = rows.find((row) => row.reportId === selected.reportId)
-  const known = reviewed.get(selected.reportId)
-  if (fresh !== undefined && (known === undefined || !isChatReportReviewable(fresh.status))) {
-    return fresh
-  }
-  return known ?? selected
-}
+const QUERY_DEFAULTS = { q: '', status: '대기', page: '1' }
 
 export function ChatReportListPage() {
   const { get, setMany } = useQueryState(QUERY_DEFAULTS)
+  const keyword = get('q')
   const status = get('status', CHAT_REPORT_STATUS_FILTER_OPTIONS)
-  const [selected, setSelected] = useState<ChatReportRow | null>(null)
-  // 이번 세션에 처리한 신고(서버 응답)와 409로 이미 처리된 것을 확인한 신고 ID.
-  const [reviewed, setReviewed] = useState<ReadonlyMap<string, ChatReportRow>>(new Map())
-  const [alreadyReviewedIds, setAlreadyReviewedIds] = useState<ReadonlySet<string>>(new Set())
+  const debouncedKeyword = useDebouncedValue(keyword, 300)
 
   const resetToFirstPage = useCallback(() => setMany([['page', '1']]), [setMany])
 
   const page = parseListPage(get('page'))
-  const query = useChatReportListQuery({ statusLabel: status, page })
+  const query = useChatReportListQuery({
+    statusLabel: status,
+    keyword: debouncedKeyword,
+    page,
+  })
   useResetOutOfRangePage(page, query.data?.totalPages, resetToFirstPage)
 
-  const current =
-    selected === null ? null : resolveDetailRow(selected, query.data?.rows ?? [], reviewed)
+  const selection = useChatReportSelection(query.data?.rows ?? [])
 
   return (
     <>
@@ -59,6 +43,12 @@ export function ChatReportListPage() {
       <QuerySection
         header={
           <div className="or-toolbar">
+            <SearchInput
+              label="검색"
+              value={keyword}
+              placeholder="신고 ID, 요청 ID, 신고자 ID 또는 사유로 검색"
+              onChange={(value) => setMany([['q', value], ['page', '1']])}
+            />
             <FilterSelect
               label="처리 상태"
               value={status}
@@ -86,24 +76,13 @@ export function ChatReportListPage() {
         <ChatReportTable
           rows={query.data?.rows ?? []}
           emptyMessage="조건에 맞는 채팅 신고가 없습니다."
-          emptyHint="처리 상태 필터를 변경해 보세요."
-          onRowClick={(row) => setSelected(row)}
+          emptyHint="검색어나 처리 상태 필터를 변경해 보세요."
+          onRowClick={selection.select}
         />
       </QuerySection>
 
-      {current === null ? null : (
-        <ChatReportDetailModal
-          key={current.reportId}
-          report={current}
-          onClose={() => setSelected(null)}
-          onReviewed={(updated) =>
-            setReviewed((prev) => new Map(prev).set(updated.reportId, updated))
-          }
-          alreadyReviewed={alreadyReviewedIds.has(current.reportId)}
-          onAlreadyReviewed={() =>
-            setAlreadyReviewedIds((prev) => new Set(prev).add(current.reportId))
-          }
-        />
+      {selection.modalProps === null ? null : (
+        <ChatReportDetailModal key={selection.modalProps.report.reportId} {...selection.modalProps} />
       )}
     </>
   )

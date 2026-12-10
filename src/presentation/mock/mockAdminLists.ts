@@ -180,10 +180,18 @@ export const mockLists = {
     return toRowPage(rows, params.page, params.size)
   },
 
-  /** 채팅 신고 목록은 서버에 `keyword`가 없어 상태로만 거른다. 서버처럼 오래된 순이다. */
-  chatReports(params: BaseParams): RowPage<ChatReportRow> {
-    const rows = DEMO_CHAT_REPORTS.filter((report) =>
-      matchesStatus(params.statusLabel, report.reportStatus),
+  /** 서버 `keyword` 대상(신고 ID·요청 ID·신고자 ID·사유·상세 사유)만 거른다. 서버처럼 오래된 순이다. */
+  chatReports(params: KeywordParams): RowPage<ChatReportRow> {
+    const rows = DEMO_CHAT_REPORTS.filter(
+      (report) =>
+        matchesStatus(params.statusLabel, report.reportStatus) &&
+        matchesKeyword(params.keyword, [
+          report.reportId,
+          report.proposalId,
+          report.reporterId,
+          report.reasonQuestionText,
+          report.detailReason ?? null,
+        ]),
     )
       .sort((a, b) => a.reportedAt.localeCompare(b.reportedAt))
       .map(toChatReportRow)

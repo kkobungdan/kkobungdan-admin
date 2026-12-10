@@ -38,6 +38,8 @@ interface ChatReportDetailModalProps {
   /** 409로 이미 처리된 것을 알게 된 신고. 새 데이터가 와도 다시 처리할 수 없게 둔다. */
   alreadyReviewed: boolean
   onAlreadyReviewed: () => void
+  /** 이미 그 요청 상세 안에서 열었으면 끈다(같은 화면으로 이동하는 기록이 쌓이지 않게). */
+  showRequestShortcut?: boolean
 }
 
 /** 409 뒤 새 상태를 아직 받지 못했을 때 낡은 '대기' 대신 그리는 중립 라벨. */
@@ -61,6 +63,7 @@ export function ChatReportDetailModal({
   onReviewed,
   alreadyReviewed,
   onAlreadyReviewed,
+  showRequestShortcut = true,
 }: ChatReportDetailModalProps) {
   const navigate = useNavigate()
   const location = useLocation()
@@ -160,18 +163,20 @@ export function ChatReportDetailModal({
           <span className="or-field-label">상세 사유</span>
           <p className="or-help-text">{report.detailReason ?? '추가 상세 내용 없음'}</p>
         </div>
-        <div>
-          <Button
-            size="sm"
-            onClick={() =>
-              navigate(requestDetailPath(report.proposalId), {
-                state: { from: location.pathname + location.search },
-              })
-            }
-          >
-            요청 상세
-          </Button>
-        </div>
+        {showRequestShortcut ? (
+          <div>
+            <Button
+              size="sm"
+              onClick={() =>
+                navigate(requestDetailPath(report.proposalId), {
+                  state: { from: location.pathname + location.search },
+                })
+              }
+            >
+              요청 상세
+            </Button>
+          </div>
+        ) : null}
         <div className="or-field">
           <span className="or-field-label">대화 내역</span>
           <ChatTranscript

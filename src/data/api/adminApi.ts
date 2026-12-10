@@ -428,8 +428,12 @@ export function rejectProposalReport(reportId: number): Promise<AdminProposalRep
 // --- chat report -----------------------------------------------------------
 
 export interface ListChatReportsParams extends PageParams {
-  /** `chat-reports`의 `status`도 단일값이다. 검색어 파라미터는 없다. 서버가 오래된 순으로 준다. */
+  /** `chat-reports`의 `status`도 단일값이다. 서버가 오래된 접수 순으로 준다. */
   status?: ChatReportStatus
+  /** 이 요청의 채팅방에서 들어온 신고만(스펙: integer, exclusiveMinimum 0). */
+  proposalId?: number
+  /** 스펙: 신고 ID·요청 ID·신고자 ID·사유·상세 사유 검색. */
+  keyword?: string
 }
 
 export function listChatReports(
@@ -440,6 +444,8 @@ export function listChatReports(
     path: '/v1/admin/chat-reports',
     query: {
       status: params.status,
+      proposalId: params.proposalId,
+      keyword: params.keyword,
       page: params.page,
       size: params.size,
     },
