@@ -6,10 +6,12 @@ import {
   listAdminPayouts,
   listAdminProposals,
   listAdminRefunds,
+  listChatReports,
   listProposalReports,
 } from '../../data/api/adminApi'
 import type { AdminSummaryResponse } from '../../data/api/contracts/summary'
 import {
+  toChatReportRowFromApi,
   toDisputeRowFromApi,
   toMissionRowFromPayout,
   toRefundRowFromApi,
@@ -17,6 +19,7 @@ import {
   toRequestRowFromApi,
 } from '../models/adminRows'
 import type {
+  ChatReportRow,
   DisputeRow,
   MissionRow,
   RefundRow,
@@ -152,7 +155,12 @@ export function usePendingSettlementsQuery(): UseQueryResult<MissionRow[]> {
 
 const PENDING_REPORT_PARAMS = { status: 'PENDING', page: 0, size: PAGE_SIZE } as const
 
-export function usePendingReportsQuery(): UseQueryResult<ReportRow[]> {
+/**
+ * 대시보드 'Proposal 신고' 표. '신고 처리' 카드 수치는 summary의 `reportCount`가
+ * 아니라 이 질의와 `usePendingChatReportsQuery`의 `totalElements` 합을 쓴다.
+ * `reportCount`가 채팅 신고를 포함하는지 계약상 확정할 수 없기 때문이다.
+ */
+export function usePendingReportsQuery(): UseQueryResult<RowPage<ReportRow>> {
   return useQuery({
     queryKey: adminListKey('report', PENDING_REPORT_PARAMS),
     queryFn: async () => {
@@ -160,7 +168,35 @@ export function usePendingReportsQuery(): UseQueryResult<ReportRow[]> {
         return (await loadMock()).pendingReports()
       }
       const page = await listProposalReports(PENDING_REPORT_PARAMS)
-      return page.content.map(toReportRowFromApi)
+      return {
+        rows: page.content.map(toReportRowFromApi),
+        totalElements: page.totalElements,
+        totalPages: page.totalPages,
+        pageNumber: page.pageNumber,
+        pageSize: page.pageSize,
+      }
+    },
+  })
+}
+
+const PENDING_CHAT_REPORT_PARAMS = { status: 'PENDING', page: 0, size: PAGE_SIZE } as const
+
+/** 대시보드 '채팅 신고' 표. 카드 수치는 위 Proposal 신고와 합산한다. */
+export function usePendingChatReportsQuery(): UseQueryResult<RowPage<ChatReportRow>> {
+  return useQuery({
+    queryKey: adminListKey('chatReport', PENDING_CHAT_REPORT_PARAMS),
+    queryFn: async () => {
+      if (import.meta.env.DEV && isMockEnabled()) {
+        return (await loadMock()).pendingChatReports()
+      }
+      const page = await listChatReports(PENDING_CHAT_REPORT_PARAMS)
+      return {
+        rows: page.content.map(toChatReportRowFromApi),
+        totalElements: page.totalElements,
+        totalPages: page.totalPages,
+        pageNumber: page.pageNumber,
+        pageSize: page.pageSize,
+      }
     },
   })
 }

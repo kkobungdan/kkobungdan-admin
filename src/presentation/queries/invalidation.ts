@@ -42,8 +42,9 @@ const INVALIDATION_TABLE: Record<AdminMutationAction, readonly AdminQueryDomain[
   // 둘 다 미션을 바꾸지 않으므로 `processRefund`와 달리 'mission'을 넣지 않는다.
   confirmRefundDeposit: ['refund', 'proposal', 'summary'],
   voidRefund: ['refund', 'proposal', 'summary'],
-  // 신고 승인은 Proposal만 바꾼다(REPORTED). 지원·미션은 바뀌지 않는다.
-  processReport: ['report', 'proposal', 'summary'],
+  // 신고 승인은 요청을 REFUND_PENDING으로 내리고 행님 환불(PENDING)을 만들며,
+  // 대기 중인 지원을 거절하고 그 채팅방에 시스템 채팅을 남긴다. 미션은 계약상 바뀌지 않는다.
+  processReport: ['report', 'proposal', 'offer', 'refund', 'chatMessage', 'summary'],
   // 채팅 신고 처리는 신고 상태만 바꾼다(알림 발송은 서버 몫). 요청·채팅은 그대로다.
   processChatReport: ['chatReport', 'summary'],
 }

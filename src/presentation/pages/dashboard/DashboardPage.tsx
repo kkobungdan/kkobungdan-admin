@@ -7,6 +7,7 @@ import { createSummaryCards, parseSummaryCardKey } from '../../models/summaryCar
 import { useQueryState } from '../../hooks/useQueryState'
 import {
   useAdminSummaryQuery,
+  usePendingChatReportsQuery,
   usePendingDisputesQuery,
   usePendingRefundsQuery,
   usePendingReportsQuery,
@@ -16,6 +17,7 @@ import {
 } from '../../queries/dashboardQueries'
 import { toQueryErrorMessage } from '../../components/queryFeedback'
 import { requestDetailPath } from '../../routes/paths'
+import { ChatReportTable } from '../chatReports/ChatReportTable'
 import { DisputeTable } from '../disputes/DisputeTable'
 import { MissionTable } from '../missions/MissionTable'
 import { RefundTable } from '../refunds/RefundTable'
@@ -37,9 +39,11 @@ const UNKNOWN_COUNTS: Record<SummaryCardKey, number | null> = {
 /**
  * 대시보드는 처리가 필요한 항목만 모아 보여준다. 섹션마다 쿼리를 독립적으로
  * 그리므로 한 섹션이 실패해도 나머지는 그대로 보인다. 카드 수치는 summary
- * 응답의 카운트를 쓰되, **환불 카드만** 예외로 `status: ['PENDING']` 목록 질의의
+ * 응답의 카운트를 쓰되, **환불 카드**는 예외로 `status: ['PENDING']` 목록 질의의
  * `totalElements`를 쓴다. `refundCount`가 `REVIEW`(아직 환불 의무가 아닌 건)를
- * 포함하는지 계약상 확정할 수 없어 과다 계상될 수 있기 때문이다.
+ * 포함하는지 계약상 확정할 수 없어 과다 계상될 수 있기 때문이다. **신고 처리
+ * 카드**도 예외로 Proposal 신고·채팅 신고 `PENDING` 목록 질의의 `totalElements`
+ * 합을 쓴다. `reportCount`가 채팅 신고를 포함하는지 계약상 확정할 수 없다.
  */
 export function DashboardPage() {
   const navigate = useNavigate()
@@ -54,10 +58,18 @@ export function DashboardPage() {
   const refundReviewQuery = useRefundReviewQuery()
   const settlementsQuery = usePendingSettlementsQuery()
   const reportsQuery = usePendingReportsQuery()
+  const chatReportsQuery = usePendingChatReportsQuery()
 
   const summary = summaryQuery.data
   const pendingRefundCount = refundsQuery.data?.totalElements ?? null
   const refundReviewCount = refundReviewQuery.data?.totalElements ?? null
+  const proposalReportTotal = reportsQuery.data?.totalElements
+  const chatReportTotal = chatReportsQuery.data?.totalElements
+  /** 한쪽이라도 모르면 합계도 모른다. 일부만 더한 값은 과소 계상이 된다. */
+  const reportCount =
+    proposalReportTotal !== undefined && chatReportTotal !== undefined
+      ? proposalReportTotal + chatReportTotal
+      : null
   const summaryCards = useMemo(
     () =>
       createSummaryCards(
@@ -66,6 +78,7 @@ export function DashboardPage() {
               ...UNKNOWN_COUNTS,
               refund: pendingRefundCount,
               refundReview: refundReviewCount,
+              report: reportCount,
             }
           : {
               unpaid: summary.unpaidCount,
@@ -73,10 +86,10 @@ export function DashboardPage() {
               refund: pendingRefundCount,
               refundReview: refundReviewCount,
               settlement: summary.settlementCount,
-              report: summary.reportCount,
+              report: reportCount,
             },
       ),
-    [summary, pendingRefundCount, refundReviewCount],
+    [summary, pendingRefundCount, refundReviewCount, reportCount],
   )
 
   const shows = (card: SummaryCardKey) =>
@@ -237,25 +250,46 @@ export function DashboardPage() {
       ) : null}
 
       {shows('report') ? (
-        <QuerySection
-          title="신고"
-          count={reportsQuery.data?.length ?? null}
-          isPending={reportsQuery.isPending}
-          isError={reportsQuery.isError}
-          error={reportsQuery.error}
-          onRetry={() => void reportsQuery.refetch()}
-        >
-          <ReportTable
-            rows={reportsQuery.data ?? []}
-            emptyMessage="처리할 신고가 없습니다."
-            emptyHint={filterHint}
-            onRowClick={(row) =>
-              navigate(requestDetailPath(row.proposalId, 'report'), {
-                state: originState,
-              })
-            }
-          />
-        </QuerySection>
+        <>
+          <QuerySection
+            title="Proposal 신고"
+            count={reportsQuery.data?.totalElements ?? null}
+            isPending={reportsQuery.isPending}
+            isError={reportsQuery.isError}
+            error={reportsQuery.error}
+            onRetry={() => void reportsQuery.refetch()}
+          >
+            <ReportTable
+              rows={reportsQuery.data?.rows ?? []}
+              emptyMessage="처리할 Proposal 신고가 없습니다."
+              emptyHint={filterHint}
+              onRowClick={(row) =>
+                navigate(requestDetailPath(row.proposalId, 'report'), {
+                  state: originState,
+                })
+              }
+            />
+          </QuerySection>
+          <QuerySection
+            title="채팅 신고"
+            count={chatReportsQuery.data?.totalElements ?? null}
+            isPending={chatReportsQuery.isPending}
+            isError={chatReportsQuery.isError}
+            error={chatReportsQuery.error}
+            onRetry={() => void chatReportsQuery.refetch()}
+          >
+            <ChatReportTable
+              rows={chatReportsQuery.data?.rows ?? []}
+              emptyMessage="처리할 채팅 신고가 없습니다."
+              emptyHint={filterHint}
+              onRowClick={(row) =>
+                navigate(requestDetailPath(row.proposalId, 'report'), {
+                  state: originState,
+                })
+              }
+            />
+          </QuerySection>
+        </>
       ) : null}
     </>
   )

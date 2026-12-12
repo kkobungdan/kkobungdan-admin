@@ -1,10 +1,12 @@
 import type { AdminSummaryResponse } from '../../data/api/contracts/summary'
+import { DEMO_CHAT_REPORTS } from '../demo/demoChatReports'
 import { DEMO_DISPUTES } from '../demo/demoDisputes'
 import { DEMO_MISSIONS } from '../demo/demoMissions'
 import { DEMO_PROPOSAL_REPORTS } from '../demo/demoProposalReports'
 import { DEMO_REFUNDS } from '../demo/demoRefunds'
 import { DEMO_REQUEST_SUMMARIES } from '../demo/demoSelectors'
 import type {
+  ChatReportRow,
   DisputeRow,
   MissionRow,
   RefundRow,
@@ -13,6 +15,7 @@ import type {
   RowPage,
 } from '../models/rows'
 import {
+  toChatReportRow,
   toDisputeRow,
   toMissionRow,
   toRefundRow,
@@ -72,9 +75,30 @@ function pendingSettlementRows(): MissionRow[] {
   ).map(toMissionRow)
 }
 
-function pendingReportRows(): ReportRow[] {
-  return DEMO_PROPOSAL_REPORTS.filter((report) => report.reportStatus === '미처리').map(
-    toReportRow,
+function firstPage<T>(rows: T[]): RowPage<T> {
+  return {
+    rows,
+    totalElements: rows.length,
+    totalPages: rows.length === 0 ? 0 : 1,
+    pageNumber: 0,
+    pageSize: PAGE_SIZE,
+  }
+}
+
+function pendingReportPage(): RowPage<ReportRow> {
+  return firstPage(
+    DEMO_PROPOSAL_REPORTS.filter((report) => report.reportStatus === '미처리').map(
+      toReportRow,
+    ),
+  )
+}
+
+/** 서버처럼 오래된 순으로 `PENDING`(미처리) 채팅 신고만 본다. */
+function pendingChatReportPage(): RowPage<ChatReportRow> {
+  return firstPage(
+    DEMO_CHAT_REPORTS.filter((report) => report.reportStatus === '미처리')
+      .sort((a, b) => a.reportedAt.localeCompare(b.reportedAt))
+      .map(toChatReportRow),
   )
 }
 
@@ -86,7 +110,7 @@ export const mockDashboard = {
       refundCount: pendingRefundPage().totalElements,
       depositReviewCount: reviewRefundPage().totalElements,
       settlementCount: pendingSettlementRows().length,
-      reportCount: pendingReportRows().length,
+      reportCount: pendingReportPage().totalElements,
     }
   },
   unpaidRequests: unpaidRequestRows,
@@ -94,5 +118,6 @@ export const mockDashboard = {
   pendingRefunds: pendingRefundPage,
   reviewRefunds: reviewRefundPage,
   pendingSettlements: pendingSettlementRows,
-  pendingReports: pendingReportRows,
+  pendingReports: pendingReportPage,
+  pendingChatReports: pendingChatReportPage,
 }

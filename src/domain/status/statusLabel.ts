@@ -139,6 +139,7 @@ const REFUND_REASON_LABELS: Record<RefundReason, string> = {
   ADMIN_CANCELLED: '관리자 취소',
   DISPUTE_FAILED: '분쟁 환불',
   PAYMENT_EXPIRED: '입금 기한 만료',
+  PROPOSAL_REPORTED: '게시글 신고',
 }
 
 export function toRefundReasonLabel(reason: RefundReason): string {
