@@ -24,7 +24,7 @@ const SUMMARY_CARD_DEFINITIONS: Omit<SummaryCard, 'value'>[] = [
   { key: 'refundReview', label: '환불 검토', hint: '입금 대조가 필요한 환불' },
   { key: 'refund', label: '환불 처리', hint: '환불 처리 대기 중인 요청' },
   { key: 'settlement', label: '수행비 입금', hint: '꼬붕 수행비 입금 필요' },
-  { key: 'report', label: '신고 처리', hint: '신고된 Proposal 확인 필요' },
+  { key: 'report', label: '신고 처리', hint: '신고된 Proposal·채팅 확인 필요' },
 ]
 
 const SUMMARY_CARD_KEYS: SummaryCardKey[] = [
