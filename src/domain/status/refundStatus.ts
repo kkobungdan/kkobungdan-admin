@@ -14,6 +14,7 @@ export const REFUND_REASONS = [
   'ADMIN_CANCELLED',
   'DISPUTE_FAILED',
   'PAYMENT_EXPIRED',
+  'PROPOSAL_REPORTED',
 ] as const
 
 export type RefundReason = (typeof REFUND_REASONS)[number]

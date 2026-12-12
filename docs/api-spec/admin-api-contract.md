@@ -614,7 +614,7 @@ adminNote: string | null
 
 **`POST /v1/admin/proposal-reports/{report_id}/accept`** / **`.../reject`** — body 없음, `ProposalReportResponse` 반환
 
-> **승인은 Proposal을 `REPORTED`로 바꾼다. `CANCELLED`가 아니다.** 현재 `ReportInfoTab.tsx`의 "요청도 취소로 변경됩니다" 안내는 사실과 다르다 — §9 참조.
+> **승인은 Proposal을 `REFUND_PENDING`(라벨 '취소')으로 내리고 행님 환불(`PENDING`, reason `PROPOSAL_REPORTED`)을 만든다.** 대기 중인 지원은 거절되고 그 채팅방은 닫히며 시스템 채팅(`PROPOSAL_REPORTED`)이 남는다. 이미 내려간 요청이면 신고 기록만 바뀐다. 409: `PROPOSAL_REPORT_NOT_REVIEWABLE`, `PROPOSAL_NOT_REPORTABLE`. §9.3 참조.
 
 ---
 
@@ -776,7 +776,7 @@ Domain Entity 계층을 만들지 않는다. Domain에는 status union과 §7.2 
 | `src/data/api/adminApi.ts` | 신규 endpoint 함수 + Query Param interface. `confirm-payment`에 body 전달. `resolveOffer` **삭제**(서버에서 제거됨) |
 | `src/data/api/httpClient.ts` | `query`에 배열 허용 + 반복 파라미터 `append`. `setAuthTokenProvider`를 관리자 세션에 연결 |
 | `src/presentation/auth/` | 데모 자격 증명 → 실제 로그인 API 연동 |
-| `src/presentation/pages/requests/tabs/ReportInfoTab.tsx` | 신고 승인 결과를 `REPORTED`로 정정 (현재 "취소" 안내는 오류) |
+| `src/presentation/pages/requests/tabs/ReportInfoTab.tsx` | 신고 승인 안내를 환불 생성(`REFUND_PENDING` + 환불 `PENDING`)·대기 지원 거절 기준으로 정정 (반영됨) |
 
 ### 삭제 대상 (연동 완료 후)
 `src/presentation/demo/` 전체 — `demoAuth.ts` 포함
@@ -810,9 +810,9 @@ Domain Entity 계층을 만들지 않는다. Domain에는 status union과 §7.2 
 
 → 입금자명을 어디서 받을지 정하거나, UI에서 제거해야 한다.
 
-### 9.3 신고 승인 결과 (FE 수정 필요)
+### 9.3 신고 승인 결과 (해결됨)
 
-승인은 Proposal을 **`REPORTED`** 로 바꾼다. `CANCELLED`가 아니다. `ReportInfoTab.tsx`의 안내 문구와 `→ 취소` 전이 배지가 사실과 다르므로 고쳐야 한다.
+승인은 Proposal을 **`REFUND_PENDING`** 으로 내리고 행님 환불(`PENDING`, reason `PROPOSAL_REPORTED`, 라벨 '게시글 신고')을 만들며 대기 중인 지원을 거절한다. `REFUND_PENDING` 라벨이 '취소'이므로 `ReportInfoTab.tsx`의 `→ 취소` 전이 배지는 맞고, 안내 문구는 환불 생성·지원 거절 기준으로 고쳤다. 이미 내려간 요청이면 신고 기록만 바뀐다. 무효화: `report`·`proposal`·`offer`·`refund`·`chatMessage`·`summary`.
 
 ### 9.4 지원 메시지 필드 없음
 

@@ -28,7 +28,7 @@ import { invalidateAdmin } from './invalidation'
  * 성공하면 `invalidation.ts` 표대로 관련 도메인을 무효화한다.
  *
  * 낙관적 갱신을 하지 않는다. 서버가 무엇을 함께 바꾸는지는 서버만 알고
- * (요청 취소는 지원까지, 신고 승인은 요청만), 화면은 재조회 결과만 그린다.
+ * (요청 취소는 지원까지, 신고 승인은 요청·환불·대기 지원까지), 화면은 재조회 결과만 그린다.
  *
  * 409는 "이미 처리된 건"이다. 오류를 그대로 보여주되 같은 무효화를 실행해
  * 화면을 서버 진실로 되돌린다.
@@ -140,8 +140,9 @@ export function usePayoutReject() {
 export type ReportDecision = 'accept' | 'reject'
 
 /**
- * 신고 승인은 Proposal을 `REPORTED`로 바꾼다(라벨상 '취소'). 연결된 지원·미션은
- * 바뀌지 않으므로 화면도 요청 배지만 바뀐다.
+ * 신고 승인은 요청을 `REFUND_PENDING`(라벨상 '취소')으로 내리고 행님 환불
+ * (`PENDING`, reason `PROPOSAL_REPORTED`)을 만들며 대기 중인 지원을 거절한다.
+ * 이미 내려간 요청이면 신고 기록만 바뀐다. 결과는 무효화 후 재조회로 그린다.
  */
 export function useReviewReport() {
   return useAdminMutation(

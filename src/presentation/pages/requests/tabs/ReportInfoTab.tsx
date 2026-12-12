@@ -243,8 +243,8 @@ export function ReportInfoTab({
         title="신고 처리"
         description={
           alreadyCancelled
-            ? `신고 #${processTarget?.reportId ?? ''}을 승인해도 요청은 이미 취소 상태입니다. 반려하면 요청 상태는 그대로입니다.`
-            : `신고 #${processTarget?.reportId ?? ''}을 승인하면 요청도 취소로 변경됩니다. 반려하면 요청 상태는 그대로입니다.`
+            ? `신고 #${processTarget?.reportId ?? ''}을 승인해도 신고 기록만 바뀌고 요청·환불은 그대로입니다. 반려하면 요청 상태는 그대로입니다.`
+            : `신고 #${processTarget?.reportId ?? ''}을 승인하면 요청이 취소(환불 대기)로 바뀌고 행님 환불이 생성됩니다. 반려하면 요청 상태는 그대로입니다.`
         }
         confirmLabel="처리 완료"
         closeLabel="닫기"
@@ -277,12 +277,17 @@ export function ReportInfoTab({
           </div>
         </div>
         <ul className="or-notice-list">
-          <li>연결된 지원·미션 상태는 바뀌지 않습니다.</li>
-          {/* 승인으로 요청이 내려갈 때만 보내는 안내다. 이미 취소된 요청이면 내려갈 요청이 없다. */}
-          {alreadyCancelled ? null : (
-            <li>
-              처리 완료(승인) 시 대기 중인 지원자와 행님에게 요청이 내려갔다는 안내가 갑니다.
-            </li>
+          {/* 승인으로 요청이 내려갈 때만 환불 생성·지원 거절·안내가 따른다. 이미 내려간 요청이면 신고 기록만 바뀐다. */}
+          {alreadyCancelled ? (
+            <li>이미 내려간 요청이라 지원·환불은 바뀌지 않습니다.</li>
+          ) : (
+            <>
+              <li>대기 중인 지원은 거절되고 채팅방이 닫힙니다.</li>
+              <li>행님 환불이 생성되어 환불 목록에서 처리합니다.</li>
+              <li>
+                처리 완료(승인) 시 대기 중인 지원자와 행님에게 요청이 내려갔다는 안내가 갑니다.
+              </li>
+            </>
           )}
         </ul>
       </ConfirmModal>
